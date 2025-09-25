@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Pokédex Básica</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    h1 { margin-bottom: 10px; }
+    #search { margin-bottom: 15px; padding: 5px; }
+    .grid { display: flex; flex-wrap: wrap; gap: 10px; }
+    .card { border: 1px solid #ccc; border-radius: 8px; padding: 10px; text-align: center; width: 120px; }
+    .card img { width: 96px; height: 96px; cursor: pointer; }
+    .pager { margin-top: 15px; }
+    button { margin: 5px; padding: 5px 10px; }
+  </style>
+</head>
+<body>
+  <h1>Pokédex Básica</h1>
+  <input id="search" type="text" placeholder="Buscar por nombre">
+  <div id="grid" class="grid"></div>
+  <div class="pager">
+    <button id="prev">Anterior</button>
+    <button id="next">Siguiente</button>
+  </div>
+
+  <script>
+    const API = "https://pokeapi.co/api/v2/pokemon";
+    const LIMIT = 20;
+    let offset = 0;
+    let pokemons = [];
+
+    const grid = document.getElementById("grid");
+    const search = document.getElementById("search");
+
+    async function cargar() {
+      grid.innerHTML = "Cargando...";
+      const resp = await fetch(`${API}?limit=${LIMIT}&offset=${offset}`);
+      const data = await resp.json();
+
+    
+      const detalles = await Promise.all(
+        data.results.map(async (p) => {
+          const r = await fetch(p.url);
+          const d = await r.json();
+          return {
+            nombre: p.name,
+            imagen: d.sprites.other["official-artwork"].front_default
+              || d.sprites.front_default
+          };
+        })
+      );
+      pokemons = detalles;
+      mostrar(pokemons);
+    }
+
+    function mostrar(lista) {
+      grid.innerHTML = "";
+      lista.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const img = document.createElement("img");
+        img.src = p.imagen;
+        img.alt = p.nombre;
+        img.onclick = () => window.open(p.imagen, "_blank");
+        const name = document.createElement("div");
+        name.textContent = p.nombre;
+        card.appendChild(img);
+        card.appendChild(name);
+        grid.appendChild(card);
+      });
+    }
+
+    document.getElementById("prev").onclick = () => {
+      if (offset >= LIMIT) { offset -= LIMIT; cargar(); }
+    };
+    document.getElementById("next").onclick = () => {
+      offset += LIMIT;
+      cargar();
+    };
+
+    search.addEventListener("input", () => {
+      const q = search.value.toLowerCase();
+      const filtrados = pokemons.filter(p => p.nombre.includes(q));
+      mostrar(filtrados);
+    });
+
+    cargar();
+  </script>
+</body>
+</html>
